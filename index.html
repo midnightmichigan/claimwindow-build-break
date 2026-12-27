@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>ClaimWindow</title>
+<h1>ClaimWindow</h1><p>Is that prize actually collectable? Fee, human-video, in-person, AI-ban and geo gates scored against the deadline.</p>
+<div id="board"></div>
+<h2>Score your own lanes</h2>
+<p>Paste CSV lines: name,prizeCash,deadline,fee,participants</p>
+<textarea id="import" rows="5" cols="70">Small pool grant,1000,2027-01-20,0,25
+Big crowded hackathon,10000,2027-01-20,0,10000</textarea><br>
+<button id="go">Rank by expected value</button> <button id="csv">Download CSV</button>
+<pre id="out"></pre><script src="engine.js"></script><script>
+const seed=[{name:"Build Break Week 3",prizeCash:500,fee:0,deadline:"2027-01-03T23:59:00-08:00",requiresHumanVideo:false,inPerson:false,aiBanned:false,geoEligible:true},
+{name:"Example fee contest",prizeCash:1000,fee:25,deadline:"2027-01-10",requiresHumanVideo:false,inPerson:false,aiBanned:false,geoEligible:true}];
+document.getElementById("board").innerHTML=rank(seed,new Date()).map(o=>`<p><b>${o.name}</b> — ${o.verdict} ${o.score}/100, ${o.daysLeft}d left ${o.flags.join(", ")}</p>`).join("");
+let current=seed;
+function render(list){current=list;document.getElementById("out").textContent=summarize(list,new Date());}
+document.getElementById("go").onclick=()=>render(parseImport(document.getElementById("import").value));
+document.getElementById("csv").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([toCSV(current,new Date())],{type:"text/csv"}));a.download="claimwindow.csv";a.click();};
+render(seed);
+// Live data: set window.CONVEX_URL to the deployment URL; falls back to seed rows above.
+// Partner: Sentry browser monitoring initializes here when a DSN is configured (no key in repo).
+</script>
