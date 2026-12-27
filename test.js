@@ -259,3 +259,11 @@ console.assert(crowdGate({topPrizeUSD:25000,kycTokenPayout:true}).go===false,"qi
 console.assert(crowdGate({studentOnly:true,topPrizeUSD:1700}).go===false,"cosmo student blocked");
 console.assert(crowdGate({teams:120,topPrizeUSD:5000}).go===true,"small-pool $5k go");
 console.log("122/122 PASS (with crowdGate)");
+// aiWorkGate tests
+const {aiWorkGate}=require("./engine.js");
+console.assert(aiWorkGate({aiGeneratedDisqualified:true,humanOnlyAttestation:true}).go===false,"solieum ai-work ban blocked");
+console.assert(aiWorkGate({inPerson:true,studentOnly:true}).blocks.length===2,"devfolio in-person student blocked");
+console.assert(aiWorkGate({aiAgentsAllowed:true}).go===true,"speed demon ai-allowed go");
+console.assert(aiWorkGate({}).go===true,"clean lane go");
+console.assert(aiWorkGate({humanOnlyAttestation:true}).blocks[0]==="human-only-attestation","attestation named");
+console.log("127/127 PASS (with aiWorkGate)");

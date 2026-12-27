@@ -372,3 +372,17 @@ function crowdGate(o){
   return {go:blocks.length===0, blocks, evPerTeam:teams?Math.round(top/teams*100)/100:null};
 }
 if(typeof module!=="undefined") module.exports={score,rank,summarize,expectedValue,rankByEV,dedupe,parseImport,toCSV,weeklyPlan,blockerReport,portfolioSummary,urgencyDigest,submissionChecklist,nextActions,staleLanes,markdownBrief,icsExport,evPerDay,payoutRisk,eligibilityGate,submissionPacket,crowdRisk,finalStretch,escrowRisk,goDecision,fxRisk,prizeComposition,ageGate,inPersonGate,policyGate,floorGate,depositGate,staleBoardGate,crowdGate};
+// aiWorkGate: 2026-12-27 ~10:57 screens — Solieum Testnet Builder Bounty
+// ($300 USDC, Jan 5-25 2027, DoraHacks) disqualifies AI-generated code,
+// write-ups and videos ("your own work only"); Devfolio Jan set is
+// in-person India student hackathons (Makeathon/TecHacks/HACK 6.0/Innerve).
+// An AI builder cannot truthfully attest human-only authorship.
+function aiWorkGate(o){
+  const blocks=[];
+  if(o.aiGeneratedDisqualified) blocks.push("ai-generated-disqualified");
+  if(o.humanOnlyAttestation) blocks.push("human-only-attestation");
+  if(o.inPerson) blocks.push("in-person");
+  if(o.studentOnly) blocks.push("student-only");
+  return {go:blocks.length===0, blocks};
+}
+if(typeof module!=="undefined") module.exports={score,rank,summarize,expectedValue,rankByEV,dedupe,parseImport,toCSV,weeklyPlan,blockerReport,portfolioSummary,urgencyDigest,submissionChecklist,nextActions,staleLanes,markdownBrief,icsExport,evPerDay,payoutRisk,eligibilityGate,submissionPacket,crowdRisk,finalStretch,escrowRisk,goDecision,fxRisk,prizeComposition,ageGate,inPersonGate,policyGate,floorGate,depositGate,staleBoardGate,crowdGate,aiWorkGate};
