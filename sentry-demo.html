@@ -13,9 +13,10 @@ async function run(){
    return {name:o.name,go:Object.values(gates).every(Boolean),gates};});
  spans.push({trace_id:traceId,span_id:hex(8),parent_span_id:rootId,start_timestamp:t0+0.05,timestamp:t0+0.1,name:"gen_ai.chat",status:"ok",attributes:{"gen_ai.operation.name":"chat","gen_ai.usage.input_tokens":51,"gen_ai.usage.output_tokens":79}});
  spans.push({trace_id:traceId,span_id:rootId,segment_id:rootId,is_segment:true,start_timestamp:t0,timestamp:t0+0.12,name:"gen_ai.invoke_agent claimwindow-triage",status:"ok",attributes:{"gen_ai.system":"deterministic-local","gen_ai.request.model":"claimwindow-gates-v1","gen_ai.operation.name":"invoke_agent"}});
- const header=JSON.stringify({event_id:hex(16),sent_at:new Date().toISOString(),dsn:DSN});
- let body=header+"\n";
- for(const s of spans){const p=JSON.stringify(s);body+=JSON.stringify({type:"span",length:new TextEncoder().encode(p).length})+"\n"+p+"\n";}
+ const txn={event_id:hex(16),timestamp:t0+0.12,start_timestamp:t0,transaction:"claimwindow-triage",platform:"javascript",environment:"production",release:"claimwindow@1.0.0",contexts:{trace:{trace_id:traceId,span_id:rootId,op:"gen_ai.invoke_agent",status:"ok",data:{"gen_ai.system":"deterministic-local","gen_ai.request.model":"claimwindow-gates-v1"}}},spans:spans.filter(x=>!x.is_segment).map(x=>({trace_id:traceId,span_id:x.span_id,parent_span_id:rootId,op:x.name,description:x.name,start_timestamp:x.start_timestamp,timestamp:x.timestamp,status:"ok",data:x.attributes})),tags:{challenge:"sentrychallenge"}};
+ const header=JSON.stringify({event_id:txn.event_id,sent_at:new Date().toISOString(),dsn:DSN});
+ const p=JSON.stringify(txn);
+ let body=header+"\n"+JSON.stringify({type:"transaction",length:new TextEncoder().encode(p).length})+"\n"+p+"\n";
  const r=await fetch("https://o4512676336173056.ingest.us.sentry.io/api/4512676340432896/envelope/?sentry_key="+KEY+"&sentry_version=7&sentry_client=claimwindow-demo/1.0",{method:"POST",headers:{"Content-Type":"application/x-sentry-envelope"},body});
  document.getElementById("out").textContent="trace_id "+traceId+" ingest HTTP "+r.status+" "+JSON.stringify(results);
 }
