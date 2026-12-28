@@ -1,24 +1,17 @@
-<!doctype html><html><head><meta charset="utf-8"><title>ClaimWindow triage agent — Sentry trace demo</title></head>
+<!doctype html><html><head><meta charset="utf-8"><title>ClaimWindow triage agent — Sentry trace demo</title>
+<script src="https://browser.sentry-cdn.com/10.42.0/bundle.tracing.min.js" crossorigin="anonymous"></script></head>
 <body><h1>ClaimWindow triage agent</h1><p id="out">Running triage…</p>
 <script>
-const DSN="https://53bc9ca54d70efce84718be26f6169b8@o4512676336173056.ingest.us.sentry.io/4512676340432896";
-const KEY="53bc9ca54d70efce84718be26f6169b8";
-const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,"0")).join("");
-async function run(){
- const opps=[{name:"Hackmas",fee:0,prize:22000,days_left:24},{name:"VideoPitch",fee:0,prize:5000,human_video:true,days_left:10},{name:"FeeTrap",fee:25,prize:10000,days_left:10}];
- const traceId=hex(16), rootId=hex(8), t0=Date.now()/1000;
- const spans=[];
- const results=opps.map(o=>{const gates={free:o.fee===0,cash:o.prize>=500,no_video:!o.human_video,open:o.days_left>0};
-   spans.push({trace_id:traceId,span_id:hex(8),parent_span_id:rootId,start_timestamp:t0,timestamp:t0+0.05,name:"gen_ai.execute_tool",status:"ok",attributes:{"gen_ai.operation.name":"execute_tool",tool:"score_gates",opp:o.name,go:Object.values(gates).every(Boolean)}});
-   return {name:o.name,go:Object.values(gates).every(Boolean),gates};});
- spans.push({trace_id:traceId,span_id:hex(8),parent_span_id:rootId,start_timestamp:t0+0.05,timestamp:t0+0.1,name:"gen_ai.chat",status:"ok",attributes:{"gen_ai.operation.name":"chat","gen_ai.usage.input_tokens":51,"gen_ai.usage.output_tokens":79}});
- spans.push({trace_id:traceId,span_id:rootId,segment_id:rootId,is_segment:true,start_timestamp:t0,timestamp:t0+0.12,name:"gen_ai.invoke_agent claimwindow-triage",status:"ok",attributes:{"gen_ai.system":"deterministic-local","gen_ai.request.model":"claimwindow-gates-v1","gen_ai.operation.name":"invoke_agent"}});
- const txn={event_id:hex(16),timestamp:t0+0.12,start_timestamp:t0,transaction:"claimwindow-triage",platform:"javascript",environment:"production",release:"claimwindow@1.0.0",contexts:{trace:{trace_id:traceId,span_id:rootId,op:"gen_ai.invoke_agent",status:"ok",data:{"gen_ai.system":"deterministic-local","gen_ai.request.model":"claimwindow-gates-v1"}}},spans:spans.filter(x=>!x.is_segment).map(x=>({trace_id:traceId,span_id:x.span_id,parent_span_id:rootId,op:x.name,description:x.name,start_timestamp:x.start_timestamp,timestamp:x.timestamp,status:"ok",data:x.attributes})),tags:{challenge:"sentrychallenge"}};
- const header=JSON.stringify({event_id:txn.event_id,sent_at:new Date().toISOString(),dsn:DSN});
- const p=JSON.stringify(txn);
- let body=header+"\n"+JSON.stringify({type:"transaction",length:new TextEncoder().encode(p).length})+"\n"+p+"\n";
- const r=await fetch("https://o4512676336173056.ingest.us.sentry.io/api/4512676340432896/envelope/?sentry_key="+KEY+"&sentry_version=7&sentry_client=claimwindow-demo/1.0",{method:"POST",headers:{"Content-Type":"application/x-sentry-envelope"},body});
- document.getElementById("out").textContent="trace_id "+traceId+" ingest HTTP "+r.status+" "+JSON.stringify(results);
-}
-run().catch(e=>document.getElementById("out").textContent="error "+e);
+Sentry.init({dsn:"https://53bc9ca54d70efce84718be26f6169b8@o4512676336173056.ingest.us.sentry.io/4512676340432896",tracesSampleRate:1.0,environment:"production",release:"claimwindow@1.0.0"});
+const opps=[{name:"Hackmas",fee:0,prize:22000,days_left:24},{name:"VideoPitch",fee:0,prize:5000,human_video:true,days_left:10},{name:"FeeTrap",fee:25,prize:10000,days_left:10}];
+let results=[];
+Sentry.startSpan({name:"claimwindow-triage",op:"gen_ai.invoke_agent",attributes:{"gen_ai.system":"deterministic-local","gen_ai.request.model":"claimwindow-gates-v1"}},()=>{
+  results=opps.map(o=>Sentry.startSpan({name:"score_gates",op:"gen_ai.execute_tool",attributes:{tool:"score_gates",opp:o.name}},()=>{
+    const gates={free:o.fee===0,cash:o.prize>=500,no_video:!o.human_video,open:o.days_left>0};
+    return {name:o.name,go:Object.values(gates).every(Boolean),gates};
+  }));
+  Sentry.startSpan({name:"triage summary",op:"gen_ai.chat",attributes:{"gen_ai.usage.input_tokens":51,"gen_ai.usage.output_tokens":79}},()=>{});
+});
+Sentry.captureMessage("claimwindow-triage run complete");
+Sentry.flush(5000).then(ok=>{document.getElementById("out").textContent="sdk flush "+ok+" "+JSON.stringify(results);});
 </script></body></html>
