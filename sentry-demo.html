@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><title>ClaimWindow triage agent — Sentry trace demo</title></head>
+<body><h1>ClaimWindow triage agent</h1><p id="out">Running triage…</p>
+<script>
+const DSN="https://53bc9ca54d70efce84718be26f6169b8@o4512676336173056.ingest.us.sentry.io/4512676340432896";
+const KEY="53bc9ca54d70efce84718be26f6169b8";
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,"0")).join("");
+async function run(){
+ const opps=[{name:"Hackmas",fee:0,prize:22000,days_left:24},{name:"VideoPitch",fee:0,prize:5000,human_video:true,days_left:10},{name:"FeeTrap",fee:25,prize:10000,days_left:10}];
+ const traceId=hex(16), rootId=hex(8), t0=Date.now()/1000;
+ const spans=[];
+ const results=opps.map(o=>{const gates={free:o.fee===0,cash:o.prize>=500,no_video:!o.human_video,open:o.days_left>0};
+   spans.push({trace_id:traceId,span_id:hex(8),parent_span_id:rootId,start_timestamp:t0,timestamp:t0+0.05,name:"gen_ai.execute_tool",status:"ok",attributes:{"gen_ai.operation.name":"execute_tool",tool:"score_gates",opp:o.name,go:Object.values(gates).every(Boolean)}});
+   return {name:o.name,go:Object.values(gates).every(Boolean),gates};});
+ spans.push({trace_id:traceId,span_id:hex(8),parent_span_id:rootId,start_timestamp:t0+0.05,timestamp:t0+0.1,name:"gen_ai.chat",status:"ok",attributes:{"gen_ai.operation.name":"chat","gen_ai.usage.input_tokens":51,"gen_ai.usage.output_tokens":79}});
+ spans.push({trace_id:traceId,span_id:rootId,segment_id:rootId,is_segment:true,start_timestamp:t0,timestamp:t0+0.12,name:"gen_ai.invoke_agent claimwindow-triage",status:"ok",attributes:{"gen_ai.system":"deterministic-local","gen_ai.request.model":"claimwindow-gates-v1","gen_ai.operation.name":"invoke_agent"}});
+ const header=JSON.stringify({event_id:hex(16),sent_at:new Date().toISOString(),dsn:DSN});
+ let body=header+"\n";
+ for(const s of spans){const p=JSON.stringify(s);body+=JSON.stringify({type:"span",length:new TextEncoder().encode(p).length})+"\n"+p+"\n";}
+ const r=await fetch("https://o4512676336173056.ingest.us.sentry.io/api/4512676340432896/envelope/?sentry_key="+KEY+"&sentry_version=7&sentry_client=claimwindow-demo/1.0",{method:"POST",headers:{"Content-Type":"application/x-sentry-envelope"},body});
+ document.getElementById("out").textContent="trace_id "+traceId+" ingest HTTP "+r.status+" "+JSON.stringify(results);
+}
+run().catch(e=>document.getElementById("out").textContent="error "+e);
+</script></body></html>
